@@ -11,8 +11,9 @@ TEXT_COLUMNS = ["gender", "contract_type", "payment_method", "paperless_billing"
 
 
 def predict(age, tenure, monthly, contract, payment, internet, security, support, paperless, gender, phone):
-    # step 1: if monthly is not positive, stop with a clear message: raise gr.Error("...")
-    # --
+    # step 1: if monthly is not positive, stop with a clear message
+    if monthly is None or monthly <= 0:
+        raise gr.Error("Monthly charges must be a positive number of dollars.")
 
     no_internet = internet == "No"
     row = pl.DataFrame({
@@ -42,10 +43,9 @@ inputs = [
     gr.Radio(["Yes", "No"], value="Yes", label="Phone service"),
 ]
 
-# step 2: create a gr.Interface with fn=predict, inputs=inputs, outputs="text", and a title
-# --
+# step 2: the interface: the inputs above, the churn probability as text
+demo = gr.Interface(fn=predict, inputs=inputs, outputs="text", title="Customer churn risk")
 
 if __name__ == "__main__":
     # step 3: launch the app
-    # --
-    pass  # replace this line with your code
+    demo.launch()
