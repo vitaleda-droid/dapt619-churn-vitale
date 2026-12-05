@@ -13,7 +13,7 @@ TEXT_COLUMNS = ["gender", "contract_type", "payment_method", "paperless_billing"
 def predict(age, tenure, monthly, contract, payment, internet, security, support, paperless, gender, phone):
     # step 1: if monthly is not positive, stop with a clear message
     if monthly is None or monthly <= 0:
-        raise gr.Error("Monthly charges must be a positive number of dollars.")
+        raise gr.Error("Monthly charges must be a positive number of dollars.", duration=None)  # stays on screen until closed
 
     no_internet = internet == "No"
     row = pl.DataFrame({
