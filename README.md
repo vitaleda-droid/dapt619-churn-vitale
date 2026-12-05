@@ -20,13 +20,13 @@ Expected: the tests in `tests/test_raw_data.py` that check for the problems belo
 
 | # | Problem | Rows affected | How you found it | What you did about it, and why |
 |---|---|---|---|---|
-| 1 | Exact duplicate rows | 40 (20 customers twice) | `test_customer_id_unique` | |
-| 2 | Age is 0 | 35 | `test_age_is_adult` | |
-| 3 | Lowercase `month-to-month` | 40 | `test_category_labels[contract_type]` | |
-| 4 | `"Electronic check "` has a trailing space | 31 | `test_category_labels[payment_method]` | |
-| 5 | Negative monthly charges | 4 | `test_monthly_charges_positive` | |
-| 6 | Missing total charges | 42 | `test_total_charges_not_missing` | |
-| 7 | `cancellation_reason` is only filled in for churners | 877 | `test_cancellation_reason_only_for_churners` | |
+| 1 | Exact duplicate rows | 40 (20 customers twice) | `test_customer_id_unique` | Removed the second copy of each of the 20 customers who appeared twice (20 rows removed). |
+| 2 | Age is 0 | 35 | `test_age_is_adult` | Replaced the invalid ages (0) with the median age. |
+| 3 | Lowercase `month-to-month` | 40 | `test_category_labels[contract_type]` | Changed to "Month-to-month" to match the other rows. |
+| 4 | `"Electronic check "` has a trailing space | 31 | `test_category_labels[payment_method]` | Removed the trailing space. |
+| 5 | Negative monthly charges | 4 | `test_monthly_charges_positive` | Their total charges closely matched (within about 5%) tenure × the positive monthly charge. This showed that the charge amounts were correct and the negative signs were most likely data-entry errors. Because the underlying values were valid, I converted them to positive charges rather than removing the records and losing useful customer information. |
+| 6 | Missing total charges | 42 | `test_total_charges_not_missing` | Filled with 0, because all of these customers had 0 months of tenure and hadn't been billed yet. |
+| 7 | `cancellation_reason` is only filled in for churners | 877 | `test_cancellation_reason_only_for_churners` | Dropped, because it's only filled in after a customer leaves, so it would leak the answer. |
 
 Final `pytest -v` output (failure tracebacks left out):
 
@@ -82,7 +82,7 @@ FAILED tests/test_raw_data.py::test_cancellation_reason_only_for_churners - A...
 | One year | 742 | 14.8% |
 | Two year | 620 | 6.9% |
 
-### My question:
+### My question: How does churn change with tenure for month-to-month customers?
 
 | Month-to-month customers, by tenure | Customers | Churn rate |
 |---|---|---|
@@ -90,6 +90,8 @@ FAILED tests/test_raw_data.py::test_cancellation_reason_only_for_churners - A...
 | 12-23 months | 260 | 42.3% |
 | 24-47 months | 536 | 40.1% |
 | 48+ months | 555 | 34.2% |
+
+Churn was highest in the first year, at about 71%, and fell steadily to about 34% after four years. Retention efforts should focus on newer customers.
 
 ### Lazy query plan
 
@@ -108,7 +110,7 @@ SORT BY [descending: [true]] [col("churn_rate")]
             ESTIMATED ROWS: 2482
 ```
 
-What Polars optimized:
+What Polars optimized: The plan showed "PROJECT 3/15 COLUMNS", so Polars read only the 3 columns the query needed out of 15. That saves memory and time.
 
 ## 3. Model comparison
 
@@ -118,7 +120,9 @@ What Polars optimized:
 | Gradient boosting | 0.809 ± 0.004 | 0.6 s |
 | TabICL | 0.839 ± 0.006 | 85.8 s |
 
-Which model I would deploy, and why:
+Which model I would deploy, and why: I would deploy logistic regression. TabICL scored slightly higher (0.839 vs 0.832 AUC), but it took 86 seconds instead of 0.1 and needs a 110 MB model download. Logistic regression also shows why a customer is flagged: longer tenure lowers churn risk, while month-to-month contracts and fiber internet raise it. The retention team can act on that.
+
+Another reason I would choose logistic regression is that it is much easier and cheaper to retrain. The model trains in about 0.1 seconds on a standard laptop, so it can be updated whenever new customer data becomes available with essentially no additional cost or infrastructure requirements. In contrast, TabICL took roughly 86 seconds to run, requires downloading a pretrained model of about 110 MB, and depends on external access to Hugging Face. Since customer behavior and churn patterns can change over time, being able to retrain a model quickly and frequently is often more valuable than gaining only 0.007 AUC in predictive performance. Gradient boosting scored lowest (0.809), so it wasn't worth its extra complexity.
 
 ## 4. App
 
