@@ -18,7 +18,7 @@ Expected: the tests in `tests/test_raw_data.py` that check for the problems belo
 
 ## 1. Data issues
 
-| # | Problem | Rows affected | How you found it | What you did about it, and why |
+| # | Problem | Rows affected | How I found it | What I did about it, and why |
 |---|---|---|---|---|
 | 1 | Exact duplicate rows | 40 (20 customers twice) | `test_customer_id_unique` | Removed the second copy of each of the 20 customers who appeared twice (20 rows removed). |
 | 2 | Age is 0 | 35 | `test_age_is_adult` | Replaced the invalid ages (0) with the median age. |
