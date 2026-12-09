@@ -14,7 +14,7 @@ pytest -v
 python src/app.py
 ```
 
-Expected: the tests in `tests/test_raw_data.py` that check for the problems below **fail** on the raw file (one per issue); every test in `tests/test_cleaning.py` passes.
+Expected: the tests in `tests/test_raw_data.py` that check for the problems below **fail** on the raw file (one per issue). Every test in `tests/test_cleaning.py` passes.
 
 ## 1. Data issues
 
